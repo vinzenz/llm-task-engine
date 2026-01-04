@@ -1,0 +1,346 @@
+# LLM Task Execution Engine Configuration
+# Version: 1.0
+
+version: "1.0"
+
+# =============================================================================
+# MODEL CONFIGURATION
+# =============================================================================
+# Each role (orchestrator, executor, validator) can use a different model
+# Configure provider, model name, parameters, and API key environment variable
+
+models:
+  # ---------------------------------------------------------------------------
+  # ORCHESTRATOR
+  # Responsible for: task decomposition, workflow control, retry decisions
+  # Recommended: Higher-capability model for complex reasoning
+  # ---------------------------------------------------------------------------
+  orchestrator:
+    provider: "anthropic"
+    model: "claude-sonnet-4-20250514"
+    parameters:
+      temperature: 0.3          # Lower for more consistent planning
+      max_tokens: 4096
+      top_p: 1.0
+    api_key_env: "ANTHROPIC_API_KEY"
+    
+  # ---------------------------------------------------------------------------
+  # EXECUTOR
+  # Responsible for: code generation, spec implementation
+  # Recommended: Cost-effective model with strong coding capabilities
+  # ---------------------------------------------------------------------------
+  executor:
+    provider: "zhipu"
+    model: "glm-4.7"
+    parameters:
+      temperature: 0.7          # As recommended by GLM docs for coding
+      max_tokens: 16384
+      top_p: 1.0
+    thinking:
+      enabled: false            # Disable for simple atomic tasks
+      preserved: true           # Enable for multi-turn workflows
+      turn_level_control: true  # Allow per-request thinking control
+    api_key_env: "ZHIPU_API_KEY"
+    # Alternative endpoints:
+    # endpoint: "https://openrouter.ai/api/v1"  # Via OpenRouter
+    # endpoint: "http://localhost:8001/v1"      # Local deployment
+    
+  # ---------------------------------------------------------------------------
+  # VALIDATOR
+  # Responsible for: output verification, spec compliance, hallucination detection
+  # Recommended: Fast, cost-effective model for binary judgments
+  # ---------------------------------------------------------------------------
+  validator:
+    provider: "anthropic"
+    model: "claude-3-5-haiku-20241022"
+    parameters:
+      temperature: 0.0          # Deterministic for consistent validation
+      max_tokens: 2048
+    api_key_env: "ANTHROPIC_API_KEY"
+
+
+# =============================================================================
+# MODEL PROFILES
+# =============================================================================
+# Pre-configured profiles for different use cases
+# Activate with: --profile <profile_name>
+
+model_profiles:
+  # Maximum accuracy, higher cost
+  high_accuracy:
+    orchestrator:
+      model: "claude-sonnet-4-20250514"
+    executor:
+      provider: "anthropic"
+      model: "claude-sonnet-4-20250514"
+      parameters:
+        temperature: 0.0
+    validator:
+      model: "claude-sonnet-4-20250514"
+      
+  # Minimum cost, slightly lower accuracy
+  budget:
+    orchestrator:
+      model: "claude-3-5-haiku-20241022"
+    executor:
+      provider: "zhipu"
+      model: "glm-4.7"
+    validator:
+      provider: "zhipu"
+      model: "glm-4.7"
+      
+  # Local deployment (no API costs, requires hardware)
+  local:
+    orchestrator:
+      provider: "anthropic"
+      model: "claude-3-5-haiku-20241022"
+    executor:
+      provider: "local"
+      model: "glm-4.7"
+      endpoint: "http://localhost:8001/v1"
+      parameters:
+        temperature: 0.7
+    validator:
+      provider: "anthropic"
+      model: "claude-3-5-haiku-20241022"
+
+  # Use Claude for everything (highest quality, highest cost)
+  all_claude:
+    orchestrator:
+      provider: "anthropic"
+      model: "claude-sonnet-4-20250514"
+    executor:
+      provider: "anthropic"
+      model: "claude-sonnet-4-20250514"
+      parameters:
+        temperature: 0.0
+    validator:
+      provider: "anthropic"
+      model: "claude-sonnet-4-20250514"
+
+
+# =============================================================================
+# PROVIDER CONFIGURATION
+# =============================================================================
+
+providers:
+  anthropic:
+    base_url: "https://api.anthropic.com"
+    api_version: "2023-06-01"
+    headers:
+      anthropic-version: "2023-06-01"
+    pricing:  # USD per 1M tokens
+      claude-sonnet-4-20250514:
+        input: 3.00
+        output: 15.00
+      claude-3-5-haiku-20241022:
+        input: 0.80
+        output: 4.00
+      claude-opus-4-20250514:
+        input: 15.00
+        output: 75.00
+        
+  zhipu:
+    base_url: "https://api.z.ai/api/paas/v4"
+    # OpenAI-compatible endpoint
+    chat_endpoint: "/chat/completions"
+    pricing:
+      glm-4.7:
+        input: 0.60
+        output: 2.20
+        cached_input: 0.11
+      glm-4.6:
+        input: 0.35
+        output: 1.55
+        
+  openrouter:
+    base_url: "https://openrouter.ai/api/v1"
+    headers:
+      HTTP-Referer: "https://your-app.com"  # Required by OpenRouter
+    # Pricing varies by provider, check OpenRouter docs
+    
+  local:
+    # For self-hosted models via vLLM, SGLang, or llama.cpp
+    base_url: "http://localhost:8001/v1"
+    timeout_seconds: 120
+
+
+# =============================================================================
+# EXECUTION SETTINGS
+# =============================================================================
+
+execution:
+  # Retry configuration
+  max_retries: 3
+  retry_delay_seconds: 2
+  retry_backoff_multiplier: 1.5    # Exponential backoff
+  
+  # Parallelization
+  parallel_tasks: 4                 # Max concurrent task executions
+  
+  # Execution modes
+  dry_run: false                    # If true, don't write files
+  interactive: false                # If true, prompt before each task
+  
+  # Timeouts
+  task_timeout_seconds: 300         # 5 minutes per task
+  total_timeout_seconds: 3600       # 1 hour total
+
+
+# =============================================================================
+# TASK DECOMPOSITION THRESHOLDS
+# =============================================================================
+
+decomposition:
+  # Automatic decomposition triggers
+  max_acceptance_criteria: 5        # Decompose if > 5 criteria
+  max_estimated_lines: 200          # Decompose if > 200 lines estimated
+  max_files_touched: 3              # Decompose if > 3 files affected
+  max_concerns: 2                   # Decompose if > 2 distinct concerns
+  
+  # Decomposition behavior
+  min_subtask_size: 1               # Don't decompose below this
+  max_decomposition_depth: 3        # Maximum nesting level
+
+
+# =============================================================================
+# CONTEXT ASSEMBLY
+# =============================================================================
+
+context:
+  # Maximum context tokens per model
+  max_tokens:
+    default: 100000
+    claude-sonnet-4-20250514: 180000
+    claude-3-5-haiku-20241022: 180000
+    glm-4.7: 180000
+    
+  # Context assembly strategy
+  strategy: "minimal"               # "minimal" | "comprehensive"
+  
+  # File inclusion
+  include_imports: true             # Include imported modules
+  include_tests: false              # Include related test files
+  max_file_size_kb: 100             # Skip files larger than this
+  
+  # Truncation
+  truncation_strategy: "smart"      # "smart" | "head" | "tail"
+
+
+# =============================================================================
+# VALIDATION CONFIGURATION
+# =============================================================================
+
+validation:
+  # Enable/disable validators
+  enabled_validators:
+    - syntax                        # Code is syntactically valid
+    - schema                        # Output matches expected schema
+    - scope                         # Only allowed files modified
+    - spec_compliance               # Meets acceptance criteria
+    - hallucination_detection       # No invented references
+    
+  # Syntax validation settings
+  syntax:
+    languages:
+      python: "ast"                 # Use Python AST
+      javascript: "esprima"         # Use esprima parser
+      typescript: "typescript"      # Use TS compiler
+      
+  # Hallucination detection settings
+  hallucination_detection:
+    allow_stdlib: true              # Allow standard library references
+    allow_specified_packages: true  # Allow packages in requirements.txt/package.json
+    strict_mode: false              # If true, flag any unknown reference
+    
+  # Spec compliance settings
+  spec_compliance:
+    use_llm_judge: true             # Use validator LLM for fuzzy matching
+    require_all_criteria: true      # All acceptance criteria must pass
+    
+  # Custom validators (paths to Python modules)
+  custom_validators: []
+  # - "validators/security_validator.py"
+  # - "validators/style_validator.py"
+
+
+# =============================================================================
+# PROMPT TEMPLATES
+# =============================================================================
+
+prompts:
+  # Template directory (relative to config file)
+  template_dir: "./prompts"
+  
+  # Template files per role
+  templates:
+    executor: "executor_template.txt"
+    decomposer: "decomposer_template.txt"
+    validator: "validator_template.txt"
+    
+  # Template engine
+  engine: "jinja2"                  # "jinja2" | "handlebars" | "simple"
+
+
+# =============================================================================
+# LOGGING AND OBSERVABILITY
+# =============================================================================
+
+logging:
+  level: "INFO"                     # DEBUG | INFO | WARNING | ERROR
+  format: "json"                    # "json" | "text"
+  output: "logs/execution.log"
+  
+  # What to log
+  log_prompts: true                 # Log full prompts sent to LLMs
+  log_responses: true               # Log full LLM responses
+  log_context: false                # Log assembled context (verbose)
+  
+  # Rotation
+  max_file_size_mb: 100
+  backup_count: 5
+
+
+# =============================================================================
+# COST TRACKING
+# =============================================================================
+
+costs:
+  track_usage: true
+  
+  # Alerts
+  alert_threshold_usd: 10.0         # Alert if single run exceeds this
+  daily_limit_usd: 100.0            # Hard stop if daily spend exceeds this
+  
+  # Reporting
+  report_file: "costs/usage_report.json"
+  report_interval: "daily"          # "per_run" | "hourly" | "daily"
+
+
+# =============================================================================
+# OUTPUT CONFIGURATION
+# =============================================================================
+
+output:
+  # Where to write generated files
+  output_dir: "./output"
+  
+  # File handling
+  create_backups: true              # Backup existing files before modify
+  backup_dir: "./output/.backups"
+  
+  # Reports
+  generate_report: true
+  report_format: "markdown"         # "markdown" | "json" | "html"
+  report_dir: "./reports"
+
+
+# =============================================================================
+# PROJECT PATHS
+# =============================================================================
+
+paths:
+  prd: "./docs/prd.md"
+  architecture: "./docs/architecture.md"
+  tasks: "./tasks/"
+  codebase: "./src/"
