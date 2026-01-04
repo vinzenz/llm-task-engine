@@ -1,0 +1,57 @@
+task:
+  id: "BOOT-003"
+  title: "Implement base model interface"
+  specification: |
+    Create src/models/base.py with an abstract base class for LLM providers.
+    
+    Requirements:
+    
+    1. Abstract class BaseModel (ABC):
+       
+       Constructor __init__(self, model: str, **kwargs):
+       - Store model name
+       - Store optional parameters (temperature, max_tokens, top_p)
+       - Set sensible defaults: temperature=0.7, max_tokens=4096, top_p=1.0
+       
+       Abstract method complete(self, messages: list[Message], **kwargs) -> ModelResponse:
+       - Takes list of Message objects
+       - Returns ModelResponse
+       - kwargs can override instance defaults (temperature, etc.)
+       
+       Abstract method count_tokens(self, text: str) -> int:
+       - Estimate token count for given text
+       - Used for context assembly
+       
+       Concrete method complete_text(self, prompt: str, system: str | None = None) -> ModelResponse:
+       - Convenience wrapper that builds messages from prompt/system
+       - Calls complete() internally
+    
+    2. Update src/models/__init__.py to export:
+       - BaseModel
+       - Import will also export concrete implementations once created
+
+  acceptance_criteria:
+    - "BaseModel is abstract and cannot be instantiated directly"
+    - "All abstract methods defined with proper signatures"
+    - "complete_text convenience method works"
+    - "Default parameters are stored and accessible"
+
+  constraints:
+    - "Use abc.ABC and abc.abstractmethod"
+    - "Import Message and ModelResponse from schemas"
+    - "No implementation of actual API calls"
+    - "Do NOT add retry logic (that's orchestrator's job)"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code:
+      - "src/schemas.py"
+
+  dependencies:
+    - "BOOT-002"
+
+  metadata:
+    priority: "critical"
+    phase: "bootstrap"
+    estimated_minutes: 10

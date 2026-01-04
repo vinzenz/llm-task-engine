@@ -1,0 +1,62 @@
+task:
+  id: "BOOT-004"
+  title: "Implement Anthropic provider"
+  specification: |
+    Create src/models/anthropic.py implementing the Anthropic/Claude provider.
+    
+    Requirements:
+    
+    1. Class AnthropicModel(BaseModel):
+       
+       Constructor __init__(self, model: str = "claude-sonnet-4-20250514", **kwargs):
+       - Call super().__init__()
+       - Initialize anthropic.Anthropic client
+       - Load API key from environment variable ANTHROPIC_API_KEY
+       - Raise ValueError if API key not found
+       
+       Method complete(self, messages: list[Message], **kwargs) -> ModelResponse:
+       - Convert Message objects to Anthropic format
+       - Handle system message separately (Anthropic uses system parameter)
+       - Call client.messages.create()
+       - Measure duration
+       - Return ModelResponse with all fields populated
+       - Handle anthropic.APIError exceptions, re-raise with clear message
+       
+       Method count_tokens(self, text: str) -> int:
+       - Use anthropic's token counting if available
+       - Fallback: estimate as len(text) // 4
+    
+    2. Supported models (as class constant):
+       - claude-sonnet-4-20250514
+       - claude-3-5-haiku-20241022
+       - claude-opus-4-20250514
+    
+    3. Update src/models/__init__.py to export AnthropicModel
+
+  acceptance_criteria:
+    - "Can instantiate AnthropicModel with default model"
+    - "complete() calls Anthropic API and returns ModelResponse"
+    - "System messages handled correctly"
+    - "API errors wrapped with useful messages"
+    - "Duration measured in milliseconds"
+
+  constraints:
+    - "Use official anthropic SDK"
+    - "Do NOT implement retry logic"
+    - "Do NOT implement streaming (yet)"
+    - "API key from environment only, no hardcoding"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code:
+      - "src/schemas.py"
+      - "src/models/base.py"
+
+  dependencies:
+    - "BOOT-003"
+
+  metadata:
+    priority: "critical"
+    phase: "bootstrap"
+    estimated_minutes: 15

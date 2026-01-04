@@ -1,0 +1,94 @@
+task:
+  id: "BOOT-002"
+  title: "Implement core schemas and data classes"
+  specification: |
+    Create src/schemas.py with all core data structures using Pydantic.
+    
+    Required schemas:
+    
+    1. Message:
+       - role: Literal["system", "user", "assistant"]
+       - content: str
+    
+    2. ModelResponse:
+       - content: str
+       - tokens_used: int (input + output)
+       - input_tokens: int
+       - output_tokens: int
+       - model: str
+       - duration_ms: int
+       - raw_response: dict | None = None
+    
+    3. Task:
+       - id: str
+       - title: str
+       - specification: str
+       - acceptance_criteria: list[str]
+       - constraints: list[str] = []
+       - context_refs: ContextRefs
+       - dependencies: list[str] = []
+       - metadata: dict = {}
+    
+    4. ContextRefs:
+       - prd: list[str] = []
+       - architecture: list[str] = []
+       - code: list[str] = []
+    
+    5. FileOperation:
+       - path: str
+       - action: Literal["create", "modify", "delete"]
+       - content: str | None = None
+       - diff: str | None = None
+    
+    6. ExecutionResult:
+       - status: Literal["success", "error"]
+       - files: list[FileOperation] = []
+       - error: ExecutionError | None = None
+       - tokens_used: int = 0
+       - duration_ms: int = 0
+    
+    7. ExecutionError:
+       - type: Literal["AMBIGUOUS", "BLOCKED", "IMPOSSIBLE", "PARSE_ERROR"]
+       - detail: str
+    
+    8. ValidationResult:
+       - passed: bool
+       - validator_name: str
+       - message: str
+       - is_blocking: bool = True
+    
+    9. TaskState:
+       - task_id: str
+       - status: Literal["pending", "running", "completed", "failed", "skipped"]
+       - attempts: int = 0
+       - last_error: str | None = None
+       - result: ExecutionResult | None = None
+    
+    Include a helper function:
+    - parse_execution_output(raw_json: str) -> ExecutionResult
+      That safely parses LLM JSON output and handles malformed responses
+
+  acceptance_criteria:
+    - "All Pydantic models defined with proper types"
+    - "Models can be instantiated and validated"
+    - "parse_execution_output handles malformed JSON gracefully"
+    - "All models have sensible defaults where appropriate"
+
+  constraints:
+    - "Use Pydantic v2 syntax"
+    - "Use Literal types for enums (not Python Enum)"
+    - "All fields must have type hints"
+    - "Do NOT add validation logic beyond type checking"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code: []
+
+  dependencies:
+    - "BOOT-001"
+
+  metadata:
+    priority: "critical"
+    phase: "bootstrap"
+    estimated_minutes: 10

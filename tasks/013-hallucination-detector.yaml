@@ -1,0 +1,75 @@
+task:
+  id: "BOOT-013"
+  title: "Enhance hallucination detector with AST analysis"
+  specification: |
+    Enhance the HallucinationValidator in src/validator.py with comprehensive AST-based detection.
+    
+    Requirements:
+    
+    1. Enhance HallucinationValidator class:
+       
+       Method _extract_python_references(self, code: str) -> dict:
+       - Parse code with ast.parse()
+       - Extract:
+         - imports: list of module names from import statements
+         - from_imports: list of (module, names) from "from X import Y"
+         - function_calls: list of function/method names called
+         - attribute_accesses: list of object.attribute patterns
+         - type_annotations: list of type names used
+       - Return dict with all extracted references
+       
+       Method _get_stdlib_modules(self) -> set[str]:
+       - Return set of Python standard library module names
+       - Use sys.stdlib_module_names if available (Python 3.10+)
+       - Fallback to hardcoded common stdlib list
+       
+       Method _get_context_definitions(self, context: str) -> set[str]:
+       - Parse all Python code blocks in context
+       - Extract:
+         - Defined function names
+         - Defined class names
+         - Defined variable names at module level
+       - Return set of all defined names
+       
+       Method _check_references(self, references: dict, context_defs: set[str], allowed_packages: set[str]) -> list[str]:
+       - For each import, check if in stdlib or allowed_packages or context
+       - For each function call, check if in context_defs or builtins
+       - Return list of hallucinated references
+       
+       Method validate(self, task: Task, result: ExecutionResult, context: str) -> ValidationResult:
+       - For each Python file in result:
+         - Extract references
+         - Get context definitions
+         - Check references
+       - If any hallucinations found, return failed ValidationResult with details
+       - Otherwise return passed ValidationResult
+    
+    2. Add configuration support:
+       - allowed_packages: list loaded from config or requirements.txt
+       - strict_mode: if True, flag any unknown reference
+
+  acceptance_criteria:
+    - "Extracts imports correctly using AST"
+    - "Extracts function calls correctly"
+    - "Identifies stdlib modules"
+    - "Detects hallucinated imports"
+    - "Detects hallucinated function calls"
+    - "Allows configured packages"
+
+  constraints:
+    - "Use ast module, not regex"
+    - "Handle syntax errors gracefully (skip unparseable files)"
+    - "Do NOT modify other validators"
+
+  context_refs:
+    code:
+      - "src/validator.py"
+      - "src/schemas.py"
+
+  dependencies:
+    - "BOOT-010"
+
+  metadata:
+    priority: "high"
+    phase: "enhancement"
+    estimated_minutes: 30

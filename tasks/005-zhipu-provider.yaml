@@ -1,0 +1,79 @@
+task:
+  id: "BOOT-005"
+  title: "Implement Zhipu/GLM provider"
+  specification: |
+    Create src/models/zhipu.py implementing the Zhipu/GLM provider.
+    
+    Requirements:
+    
+    1. Class ZhipuModel(BaseModel):
+       
+       Constructor __init__(self, model: str = "glm-4.7", **kwargs):
+       - Call super().__init__()
+       - Load API key from environment variable ZHIPU_API_KEY
+       - Store base_url: https://api.z.ai/api/paas/v4/chat/completions
+       - Support thinking_enabled parameter (default: False)
+       - Support preserved_thinking parameter (default: True)
+       - Raise ValueError if API key not found
+       
+       Method complete(self, messages: list[Message], **kwargs) -> ModelResponse:
+       - Build OpenAI-compatible request body
+       - Include thinking configuration:
+         {
+           "thinking": {
+             "type": "enabled" | "disabled"
+           }
+         }
+       - Use httpx to make POST request
+       - Set headers: Authorization: Bearer {api_key}, Content-Type: application/json
+       - Parse response (OpenAI-compatible format)
+       - Measure duration
+       - Return ModelResponse
+       - Handle HTTP errors gracefully
+       
+       Method count_tokens(self, text: str) -> int:
+       - Estimate as len(text) // 4 (no official tokenizer)
+    
+    2. Request format (OpenAI-compatible):
+       {
+         "model": "glm-4.7",
+         "messages": [{"role": "user", "content": "..."}],
+         "temperature": 0.7,
+         "max_tokens": 16384,
+         "top_p": 1.0,
+         "thinking": {"type": "disabled"}
+       }
+    
+    3. Response parsing:
+       - content = response["choices"][0]["message"]["content"]
+       - tokens from response["usage"]
+    
+    4. Update src/models/__init__.py to export ZhipuModel
+
+  acceptance_criteria:
+    - "Can instantiate ZhipuModel with default model"
+    - "complete() makes HTTP request and returns ModelResponse"
+    - "Thinking mode can be toggled"
+    - "HTTP errors handled gracefully"
+    - "Duration measured in milliseconds"
+
+  constraints:
+    - "Use httpx for HTTP requests (not requests)"
+    - "Do NOT use openai SDK"
+    - "Do NOT implement streaming (yet)"
+    - "Do NOT implement retry logic"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code:
+      - "src/schemas.py"
+      - "src/models/base.py"
+
+  dependencies:
+    - "BOOT-003"
+
+  metadata:
+    priority: "critical"
+    phase: "bootstrap"
+    estimated_minutes: 15

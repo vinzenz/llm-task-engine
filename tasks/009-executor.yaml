@@ -1,0 +1,75 @@
+task:
+  id: "BOOT-009"
+  title: "Implement executor"
+  specification: |
+    Create src/executor.py to execute tasks via LLM.
+    
+    Requirements:
+    
+    1. Class TaskExecutor:
+       
+       Constructor __init__(self, model: BaseModel, prompt_builder: PromptBuilder, context_assembler: ContextAssembler):
+       - Store model instance
+       - Store prompt builder
+       - Store context assembler
+       
+       Method execute(self, task: Task) -> ExecutionResult:
+       - Assemble context using context_assembler
+       - Build prompt using prompt_builder.build_executor_prompt()
+       - Call model.complete_text() with prompt
+       - Parse JSON from response
+       - Return ExecutionResult
+       
+       Method execute_with_retry_context(self, task: Task, previous_output: str, feedback: list[ValidationResult]) -> ExecutionResult:
+       - Same as execute but uses retry prompt
+       - Includes previous failure and feedback
+       
+       Method _parse_response(self, raw_response: str) -> ExecutionResult:
+       - Extract JSON from response (handle markdown code blocks)
+       - Parse with json.loads()
+       - Validate against ExecutionResult schema
+       - Return ExecutionResult
+       - On parse failure, return ExecutionResult with error type PARSE_ERROR
+       
+       Method _extract_json(self, text: str) -> str:
+       - If text starts with '{', return as-is
+       - If text contains ```json ... ```, extract inner content
+       - If text contains ``` ... ```, extract inner content
+       - Strip whitespace
+       - Return extracted JSON string
+    
+    2. Error handling:
+       - API errors -> ExecutionResult with error type BLOCKED
+       - JSON parse errors -> ExecutionResult with error type PARSE_ERROR
+       - Timeout -> ExecutionResult with error type BLOCKED
+       - Never raise exceptions to caller, always return ExecutionResult
+
+  acceptance_criteria:
+    - "Executes task and returns ExecutionResult"
+    - "JSON extracted correctly from various response formats"
+    - "Parse errors return proper ExecutionResult, not exception"
+    - "Retry context includes previous failure info"
+
+  constraints:
+    - "No validation logic here (that's validator's job)"
+    - "No retry logic here (that's orchestrator's job)"
+    - "Do NOT modify files (that's orchestrator's job)"
+    - "Return ExecutionResult for ALL outcomes, never raise"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code:
+      - "src/schemas.py"
+      - "src/models/base.py"
+      - "src/prompts.py"
+      - "src/context.py"
+
+  dependencies:
+    - "BOOT-007"
+    - "BOOT-008"
+
+  metadata:
+    priority: "critical"
+    phase: "bootstrap"
+    estimated_minutes: 20

@@ -1,0 +1,104 @@
+task:
+  id: "BOOT-011"
+  title: "Implement orchestrator"
+  specification: |
+    Create src/orchestrator.py for task workflow control.
+    
+    Requirements:
+    
+    1. Class TaskOrchestrator:
+       
+       Constructor __init__(self, config: Config, executor: TaskExecutor, validator: ValidationPipeline):
+       - Store config
+       - Store executor
+       - Store validator
+       - Initialize task_states: dict[str, TaskState] = {}
+       
+       Method load_tasks(self, tasks_dir: Path) -> list[Task]:
+       - Scan directory for .yaml files
+       - Parse each as Task
+       - Sort by dependencies (topological sort)
+       - Return ordered list
+       
+       Method load_single_task(self, task_file: Path) -> Task:
+       - Load and parse single task file
+       - Return Task object
+       
+       Method run_all(self, tasks: list[Task], dry_run: bool = False) -> dict[str, TaskState]:
+       - For each task in order:
+         - Check dependencies completed
+         - Run task with retries
+         - Update task_states
+         - If not dry_run, write files
+       - Return final task_states
+       
+       Method run_task(self, task: Task, dry_run: bool = False) -> TaskState:
+       - Initialize TaskState as "running"
+       - Execute with retries
+       - Validate output
+       - If passed and not dry_run, write files
+       - Update and return TaskState
+       
+       Method _execute_with_retries(self, task: Task) -> tuple[ExecutionResult, list[ValidationResult]]:
+       - Loop up to max_retries:
+         - Call executor.execute()
+         - If result.status == "error", log and retry
+         - Call validator.validate()
+         - If passed, return (result, validations)
+         - If not passed, call executor.execute_with_retry_context()
+       - After max retries, return last (result, validations)
+       
+       Method _write_files(self, result: ExecutionResult, base_dir: Path):
+       - For each file in result.files:
+         - If action == "create": write content to path
+         - If action == "modify": apply diff or overwrite
+         - If action == "delete": remove file
+       - Create parent directories as needed
+       
+       Method _check_dependencies(self, task: Task) -> bool:
+       - For each dep in task.dependencies:
+         - Check task_states[dep].status == "completed"
+       - Return True if all deps completed
+       
+       Method _topological_sort(self, tasks: list[Task]) -> list[Task]:
+       - Build dependency graph
+       - Return tasks in execution order
+       - Raise error if circular dependency detected
+    
+    2. Logging:
+       - Log task start/end
+       - Log retry attempts
+       - Log validation results
+       - Log file writes
+
+  acceptance_criteria:
+    - "Tasks loaded from YAML files"
+    - "Dependencies resolved and ordered correctly"
+    - "Retries work with feedback"
+    - "Files written only on success and not dry_run"
+    - "Circular dependencies detected"
+    - "All task states tracked"
+
+  constraints:
+    - "No parallel execution in v1"
+    - "Fail task after max_retries, don't crash entire run"
+    - "Log but don't print (use logging module)"
+    - "Dry run must not write any files"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code:
+      - "src/schemas.py"
+      - "src/config.py"
+      - "src/executor.py"
+      - "src/validator.py"
+
+  dependencies:
+    - "BOOT-009"
+    - "BOOT-010"
+
+  metadata:
+    priority: "critical"
+    phase: "bootstrap"
+    estimated_minutes: 30

@@ -1,0 +1,71 @@
+task:
+  id: "BOOT-014"
+  title: "Implement task decomposer"
+  specification: |
+    Create src/decomposer.py to break down complex tasks into atomic subtasks.
+    
+    Requirements:
+    
+    1. Class TaskDecomposer:
+       
+       Constructor __init__(self, model: BaseModel, prompt_builder: PromptBuilder, config: DecompositionConfig):
+       - Store model (orchestrator model, not executor)
+       - Store prompt builder
+       - Store decomposition thresholds from config
+       
+       Method should_decompose(self, task: Task) -> bool:
+       - Return True if:
+         - len(task.acceptance_criteria) > config.max_acceptance_criteria
+         - task.metadata.get('estimated_lines', 0) > config.max_estimated_lines
+         - len(task.context_refs.code) > config.max_files_touched
+         - task.metadata.get('concerns', []) has more than 2 items
+       - Return False otherwise
+       
+       Method decompose(self, task: Task, context: str) -> list[Task]:
+       - Build decomposition prompt using prompt_builder
+       - Call model to get subtask suggestions
+       - Parse response into list of Task objects
+       - Ensure subtasks:
+         - Have IDs like "{parent_id}-1", "{parent_id}-2", etc.
+         - Inherit relevant context_refs from parent
+         - Have first subtask depend on nothing (or parent deps)
+         - Have subsequent subtasks depend on previous if needed
+       - Return list of subtasks
+       
+       Method _parse_subtasks(self, response: str, parent_task: Task) -> list[Task]:
+       - Extract JSON from response
+       - Create Task objects from subtask definitions
+       - Validate subtask structure
+       - Return list of Task objects
+    
+    2. Integration with orchestrator:
+       - Before executing a task, check should_decompose()
+       - If True, decompose and execute subtasks instead
+       - Mark parent task as completed when all subtasks complete
+
+  acceptance_criteria:
+    - "should_decompose correctly identifies complex tasks"
+    - "decompose returns valid Task objects"
+    - "Subtask IDs follow naming convention"
+    - "Subtask dependencies are set correctly"
+    - "Context refs inherited from parent"
+
+  constraints:
+    - "Use orchestrator model for decomposition, not executor"
+    - "Do NOT recursively decompose (max 1 level)"
+    - "Subtasks must be simpler than parent"
+
+  context_refs:
+    code:
+      - "src/schemas.py"
+      - "src/models/base.py"
+      - "src/prompts.py"
+      - "src/config.py"
+
+  dependencies:
+    - "BOOT-011"
+
+  metadata:
+    priority: "medium"
+    phase: "enhancement"
+    estimated_minutes: 25

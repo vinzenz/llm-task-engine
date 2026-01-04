@@ -1,0 +1,104 @@
+# LLM Task Execution Engine - Default Configuration
+version: "1.0"
+
+# Model configuration for each role
+models:
+  orchestrator:
+    provider: "anthropic"
+    model: "claude-sonnet-4-20250514"
+    parameters:
+      temperature: 0.3
+      max_tokens: 4096
+    api_key_env: "ANTHROPIC_API_KEY"
+
+  executor:
+    provider: "zhipu"
+    model: "glm-4.7"
+    parameters:
+      temperature: 0.7
+      max_tokens: 16384
+      top_p: 1.0
+    thinking:
+      enabled: false
+      preserved: true
+    api_key_env: "ZHIPU_API_KEY"
+
+  validator:
+    provider: "anthropic"
+    model: "claude-3-5-haiku-20241022"
+    parameters:
+      temperature: 0.0
+      max_tokens: 2048
+    api_key_env: "ANTHROPIC_API_KEY"
+
+# Alternative model profiles
+model_profiles:
+  # Use Claude for everything (highest quality)
+  all_claude:
+    orchestrator:
+      provider: "anthropic"
+      model: "claude-sonnet-4-20250514"
+    executor:
+      provider: "anthropic"
+      model: "claude-sonnet-4-20250514"
+      parameters:
+        temperature: 0.0
+    validator:
+      provider: "anthropic"
+      model: "claude-sonnet-4-20250514"
+
+  # Budget mode - use cheapest options
+  budget:
+    orchestrator:
+      provider: "anthropic"
+      model: "claude-3-5-haiku-20241022"
+    executor:
+      provider: "zhipu"
+      model: "glm-4.7"
+    validator:
+      provider: "zhipu"
+      model: "glm-4.7"
+
+  # Local GLM deployment
+  local:
+    executor:
+      provider: "local"
+      model: "glm-4.7"
+      endpoint: "http://localhost:8001/v1"
+
+# Execution settings
+execution:
+  max_retries: 3
+  retry_delay_seconds: 2.0
+  parallel_tasks: 1
+  dry_run: false
+  task_timeout_seconds: 300
+
+# Task decomposition thresholds
+decomposition:
+  max_acceptance_criteria: 5
+  max_estimated_lines: 200
+  max_files_touched: 3
+
+# Validation settings
+validation:
+  enabled_validators:
+    - syntax
+    - schema
+    - scope
+    - hallucination
+  use_llm_judge: true
+
+# Project paths
+paths:
+  prd: "./docs/prd.md"
+  architecture: "./docs/architecture.md"
+  tasks: "./tasks/"
+  codebase: "./src/"
+  prompts: "./prompts/"
+  output: "./output/"
+
+# Logging configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"

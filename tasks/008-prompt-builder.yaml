@@ -1,0 +1,188 @@
+task:
+  id: "BOOT-008"
+  title: "Implement prompt builder"
+  specification: |
+    Create src/prompts.py to construct prompts from Jinja2 templates.
+    
+    Requirements:
+    
+    1. Class PromptBuilder:
+       
+       Constructor __init__(self, template_dir: Path):
+       - Initialize Jinja2 Environment with FileSystemLoader
+       - Store template directory path
+       - Enable autoescape=False (we're not generating HTML)
+       
+       Method build_executor_prompt(self, task: Task, context: str) -> str:
+       - Load executor.jinja2 template
+       - Render with: task, context, constraints, acceptance_criteria
+       - Return rendered prompt
+       
+       Method build_validator_prompt(self, task: Task, output: ExecutionResult, context: str) -> str:
+       - Load validator.jinja2 template
+       - Render with: task, output, context
+       - Return rendered prompt
+       
+       Method build_decomposer_prompt(self, task: Task, context: str) -> str:
+       - Load decomposer.jinja2 template
+       - Render with: task, context
+       - Return rendered prompt
+       
+       Method build_retry_prompt(self, task: Task, context: str, previous_output: str, validation_feedback: list[ValidationResult]) -> str:
+       - Same as executor but includes:
+         - Previous failed output
+         - Validation failure reasons
+       - Instructs model to fix specific issues
+    
+    2. Create prompts/executor.jinja2:
+       ```
+       You are a code implementation engine. Execute specifications exactly.
+
+       TASK ID: {{ task.id }}
+       TASK: {{ task.title }}
+
+       SPECIFICATION:
+       {{ task.specification }}
+
+       ACCEPTANCE CRITERIA:
+       {% for criterion in task.acceptance_criteria %}
+       - [ ] {{ criterion }}
+       {% endfor %}
+
+       CONSTRAINTS (MUST FOLLOW):
+       {% for constraint in task.constraints %}
+       - {{ constraint }}
+       {% endfor %}
+       - Output ONLY valid JSON matching the OUTPUT SCHEMA below
+       - Do NOT add functionality beyond specification
+       - Do NOT refactor or modify code outside scope
+       - Do NOT invent APIs, functions, or types not in CONTEXT
+       - If specification is ambiguous, output error with type "AMBIGUOUS"
+       - If impossible with given context, output error with type "BLOCKED"
+
+       CONTEXT (reference only, do not modify unless specified):
+       {{ context }}
+
+       OUTPUT SCHEMA (respond with ONLY this JSON, no markdown, no explanation):
+       {
+         "status": "success",
+         "files": [
+           {
+             "path": "relative/path/to/file.py",
+             "action": "create",
+             "content": "full file content here"
+           }
+         ]
+       }
+
+       OR for errors:
+       {
+         "status": "error",
+         "error": {
+           "type": "AMBIGUOUS|BLOCKED|IMPOSSIBLE",
+           "detail": "explanation"
+         }
+       }
+       ```
+    
+    3. Create prompts/validator.jinja2:
+       ```
+       You are a code validation engine. Check if output meets specification exactly.
+
+       TASK: {{ task.title }}
+
+       SPECIFICATION:
+       {{ task.specification }}
+
+       ACCEPTANCE CRITERIA:
+       {% for criterion in task.acceptance_criteria %}
+       - {{ criterion }}
+       {% endfor %}
+
+       CONSTRAINTS:
+       {% for constraint in task.constraints %}
+       - {{ constraint }}
+       {% endfor %}
+
+       GENERATED OUTPUT:
+       {{ output | tojson(indent=2) }}
+
+       CONTEXT (for reference):
+       {{ context }}
+
+       Evaluate each acceptance criterion. Respond with ONLY this JSON:
+       {
+         "passed": true/false,
+         "criteria_results": [
+           {"criterion": "...", "passed": true/false, "reason": "..."}
+         ],
+         "constraint_violations": ["list of any violated constraints"],
+         "summary": "brief overall assessment"
+       }
+       ```
+    
+    4. Create prompts/decomposer.jinja2:
+       ```
+       You are a task decomposition engine. Break down complex tasks into atomic subtasks.
+
+       TASK: {{ task.title }}
+
+       SPECIFICATION:
+       {{ task.specification }}
+
+       ACCEPTANCE CRITERIA:
+       {% for criterion in task.acceptance_criteria %}
+       - {{ criterion }}
+       {% endfor %}
+
+       CONTEXT:
+       {{ context }}
+
+       This task is too complex for single-shot execution. Decompose it into smaller, atomic subtasks.
+       Each subtask should:
+       - Be completable in one LLM execution
+       - Have clear, verifiable acceptance criteria
+       - Have minimal dependencies on other subtasks
+
+       Respond with ONLY this JSON:
+       {
+         "subtasks": [
+           {
+             "id": "{{ task.id }}-1",
+             "title": "...",
+             "specification": "...",
+             "acceptance_criteria": ["..."],
+             "constraints": ["..."],
+             "context_refs": {"code": ["..."]},
+             "dependencies": []
+           }
+         ]
+       }
+       ```
+
+  acceptance_criteria:
+    - "Templates load from prompts/ directory"
+    - "Variables substitute correctly"
+    - "All three prompt types work (executor, validator, decomposer)"
+    - "Retry prompt includes failure feedback"
+    - "Output is clean string without template artifacts"
+
+  constraints:
+    - "Use Jinja2 for templating"
+    - "Templates must be external files, not hardcoded"
+    - "Handle missing variables gracefully"
+    - "Do NOT add business logic to templates"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code:
+      - "src/schemas.py"
+
+  dependencies:
+    - "BOOT-002"
+
+  metadata:
+    priority: "high"
+    phase: "bootstrap"
+    estimated_minutes: 20

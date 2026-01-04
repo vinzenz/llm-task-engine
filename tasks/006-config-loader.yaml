@@ -1,0 +1,103 @@
+task:
+  id: "BOOT-006"
+  title: "Implement configuration loader"
+  specification: |
+    Create src/config.py to load, validate, and manage configuration.
+    
+    Requirements:
+    
+    1. Pydantic config models:
+       
+       ModelConfig:
+       - provider: str
+       - model: str
+       - parameters: dict = {}
+       - api_key_env: str
+       - endpoint: str | None = None
+       - thinking: ThinkingConfig | None = None
+       
+       ThinkingConfig:
+       - enabled: bool = False
+       - preserved: bool = True
+       
+       ExecutionConfig:
+       - max_retries: int = 3
+       - retry_delay_seconds: float = 2.0
+       - parallel_tasks: int = 1
+       - dry_run: bool = False
+       - task_timeout_seconds: int = 300
+       
+       DecompositionConfig:
+       - max_acceptance_criteria: int = 5
+       - max_estimated_lines: int = 200
+       - max_files_touched: int = 3
+       
+       ValidationConfig:
+       - enabled_validators: list[str] = ["syntax", "schema", "scope"]
+       - use_llm_judge: bool = True
+       
+       PathsConfig:
+       - prd: str = "./docs/prd.md"
+       - architecture: str = "./docs/architecture.md"
+       - tasks: str = "./tasks/"
+       - codebase: str = "./src/"
+       
+       Config (root):
+       - version: str
+       - models: dict with keys "orchestrator", "executor", "validator"
+       - model_profiles: dict[str, dict] = {}
+       - execution: ExecutionConfig
+       - decomposition: DecompositionConfig
+       - validation: ValidationConfig
+       - paths: PathsConfig
+    
+    2. Functions:
+       
+       load_config(config_path: Path, profile: str | None = None) -> Config:
+       - Load YAML file
+       - Substitute environment variables (${VAR} syntax)
+       - If profile specified, merge profile settings over base
+       - Validate with Pydantic
+       - Return Config object
+       
+       resolve_env_vars(value: str) -> str:
+       - Replace ${VAR} patterns with os.environ.get(VAR, "")
+       - Handle nested dicts recursively
+       
+       get_model_instance(config: Config, role: str) -> BaseModel:
+       - role is "orchestrator", "executor", or "validator"
+       - Look up model config for role
+       - Instantiate appropriate provider class
+       - Return configured model instance
+
+  acceptance_criteria:
+    - "Loads YAML config file successfully"
+    - "Environment variables are substituted"
+    - "Profile override merges correctly"
+    - "Pydantic validates and provides defaults"
+    - "get_model_instance returns correct provider type"
+
+  constraints:
+    - "Use Pydantic v2 for config models"
+    - "Use PyYAML for YAML parsing"
+    - "Fail fast with clear error on invalid config"
+    - "Do NOT hardcode any paths or values"
+
+  context_refs:
+    prd: []
+    architecture:
+      - "config/default.yaml"
+    code:
+      - "src/schemas.py"
+      - "src/models/base.py"
+      - "src/models/anthropic.py"
+      - "src/models/zhipu.py"
+
+  dependencies:
+    - "BOOT-004"
+    - "BOOT-005"
+
+  metadata:
+    priority: "critical"
+    phase: "bootstrap"
+    estimated_minutes: 20

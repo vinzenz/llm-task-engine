@@ -1,0 +1,69 @@
+task:
+  id: "BOOT-001"
+  title: "Create project structure and pyproject.toml"
+  specification: |
+    Create the complete project directory structure for the LLM Task Execution Engine.
+    
+    Directory structure:
+    ```
+    llm-task-engine/
+    ├── src/
+    │   ├── __init__.py
+    │   ├── engine.py          # CLI entry point
+    │   ├── orchestrator.py    # Task workflow control
+    │   ├── executor.py        # LLM execution wrapper
+    │   ├── validator.py       # Output validation pipeline
+    │   ├── context.py         # Context assembly
+    │   ├── prompts.py         # Prompt template builder
+    │   ├── config.py          # Configuration loader
+    │   ├── schemas.py         # Pydantic schemas for task/output
+    │   └── models/
+    │       ├── __init__.py
+    │       ├── base.py        # Abstract base model interface
+    │       ├── anthropic.py   # Claude provider
+    │       └── zhipu.py       # GLM provider
+    ├── config/
+    │   └── default.yaml       # Default configuration
+    ├── prompts/
+    │   ├── executor.jinja2    # Executor prompt template
+    │   ├── validator.jinja2   # Validator prompt template
+    │   └── decomposer.jinja2  # Decomposition prompt template
+    ├── tests/
+    │   ├── __init__.py
+    │   ├── test_executor.py
+    │   └── test_validator.py
+    ├── pyproject.toml
+    └── README.md
+    ```
+    
+    The pyproject.toml should:
+    - Use setuptools as build backend
+    - Set Python >= 3.11
+    - Include dependencies: anthropic, httpx, pyyaml, jinja2, typer, pydantic
+    - Define console script entry point: llm-engine = "src.engine:app"
+    
+    The __init__.py files should be empty.
+    The README.md should have basic project description and usage placeholder.
+
+  acceptance_criteria:
+    - "All directories exist"
+    - "All __init__.py files created (can be empty)"
+    - "pyproject.toml has correct metadata and dependencies"
+    - "README.md exists with basic content"
+
+  constraints:
+    - "Use Python 3.11+ features"
+    - "Empty placeholder files are acceptable"
+    - "Do NOT implement any logic yet, just structure"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code: []
+
+  dependencies: []
+
+  metadata:
+    priority: "critical"
+    phase: "bootstrap"
+    estimated_minutes: 5

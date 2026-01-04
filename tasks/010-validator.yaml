@@ -1,0 +1,110 @@
+task:
+  id: "BOOT-010"
+  title: "Implement validation pipeline"
+  specification: |
+    Create src/validator.py with pluggable validators.
+    
+    Requirements:
+    
+    1. Abstract class BaseValidator(ABC):
+       
+       @property name (abstract) -> str
+       
+       @abstractmethod validate(self, task: Task, result: ExecutionResult, context: str) -> ValidationResult
+    
+    2. Class SyntaxValidator(BaseValidator):
+       - name = "syntax"
+       - For each file in result.files where action is "create" or "modify":
+         - Determine language from file extension
+         - Python (.py): parse with ast.parse()
+         - JavaScript/TypeScript (.js, .ts, .tsx): basic bracket matching
+         - JSON (.json): json.loads()
+         - YAML (.yaml, .yml): yaml.safe_load()
+       - Return ValidationResult(passed=True) if all parse
+       - Return ValidationResult(passed=False, message="Syntax error in {file}: {error}")
+    
+    3. Class SchemaValidator(BaseValidator):
+       - name = "schema"
+       - Validate ExecutionResult structure:
+         - status is "success" or "error"
+         - If success: files list exists and non-empty
+         - If error: error object exists with type and detail
+         - Each file has path, action, content (for create/modify)
+       - Return ValidationResult
+    
+    4. Class ScopeValidator(BaseValidator):
+       - name = "scope"
+       - Check that all file paths in result.files:
+         - Are relative paths (no absolute paths)
+         - Do not traverse upward (no ../)
+         - Are within expected project structure
+       - Return ValidationResult
+    
+    5. Class SpecComplianceValidator(BaseValidator):
+       - name = "spec_compliance"
+       - This uses LLM to validate
+       - Constructor takes model: BaseModel and prompt_builder: PromptBuilder
+       - Uses prompt_builder.build_validator_prompt()
+       - Calls model to evaluate output against acceptance criteria
+       - Parses LLM response
+       - Returns ValidationResult based on LLM judgment
+    
+    6. Class HallucinationValidator(BaseValidator):
+       - name = "hallucination"
+       - For Python files:
+         - Extract all import statements
+         - Extract all function/method calls
+         - Check against provided context
+         - Flag any reference not in context or stdlib
+       - For now, just check imports
+       - Return ValidationResult
+    
+    7. Class ValidationPipeline:
+       
+       Constructor __init__(self, validators: list[BaseValidator]):
+       - Store validators in order
+       
+       Method validate(self, task: Task, result: ExecutionResult, context: str) -> list[ValidationResult]:
+       - Run each validator in order
+       - Collect all results
+       - Stop early if a blocking failure occurs
+       - Return list of all ValidationResult
+       
+       Method passed(self, results: list[ValidationResult]) -> bool:
+       - Return True if all results passed
+       - Return False if any failed
+       
+       Method get_feedback(self, results: list[ValidationResult]) -> list[ValidationResult]:
+       - Return only failed results (for retry prompt)
+
+  acceptance_criteria:
+    - "Each validator returns ValidationResult"
+    - "Pipeline runs validators in order"
+    - "Pipeline stops on blocking failure"
+    - "SyntaxValidator catches Python syntax errors"
+    - "SchemaValidator catches malformed output structure"
+    - "ScopeValidator catches path traversal attempts"
+    - "HallucinationValidator catches unknown imports"
+
+  constraints:
+    - "Use ast module for Python syntax validation"
+    - "Do NOT execute generated code"
+    - "Validators are independent and composable"
+    - "SpecComplianceValidator is optional (requires LLM)"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code:
+      - "src/schemas.py"
+      - "src/models/base.py"
+      - "src/prompts.py"
+
+  dependencies:
+    - "BOOT-008"
+    - "BOOT-009"
+
+  metadata:
+    priority: "critical"
+    phase: "bootstrap"
+    estimated_minutes: 30

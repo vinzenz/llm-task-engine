@@ -1,0 +1,99 @@
+task:
+  id: "BOOT-007"
+  title: "Implement context assembler"
+  specification: |
+    Create src/context.py to assemble minimal, relevant context for task execution.
+    
+    Requirements:
+    
+    1. Class ContextAssembler:
+       
+       Constructor __init__(self, base_paths: PathsConfig, max_tokens: int = 100000):
+       - Store base paths for PRD, architecture, codebase
+       - Store max token limit
+       - Initialize token counter (simple: len(text) // 4)
+       
+       Method assemble(self, context_refs: ContextRefs) -> str:
+       - Gather content from all referenced sources
+       - Format with clear section markers
+       - Truncate if exceeds max_tokens
+       - Return assembled context string
+       
+       Method _read_file(self, path: Path) -> str | None:
+       - Read file content
+       - Return None if file doesn't exist (log warning)
+       - Handle encoding errors gracefully
+       
+       Method _read_code_files(self, file_paths: list[str]) -> str:
+       - For each file path in context_refs.code
+       - Resolve relative to codebase path
+       - Format as: "--- {filepath} ---\n{content}\n"
+       - Concatenate all files
+       
+       Method _read_prd_sections(self, sections: list[str]) -> str:
+       - If sections is empty, return ""
+       - If section is a file path, read entire file
+       - If section contains "#", extract that heading section only
+       - Format as: "--- PRD: {section} ---\n{content}\n"
+       
+       Method _read_architecture_sections(self, sections: list[str]) -> str:
+       - Same logic as PRD sections
+       - Format as: "--- Architecture: {section} ---\n{content}\n"
+       
+       Method _extract_markdown_section(self, content: str, heading: str) -> str:
+       - Find heading in markdown (# Heading or ## Heading etc)
+       - Extract content until next heading of same or higher level
+       - Return extracted section
+       
+       Method _truncate_to_limit(self, text: str, max_tokens: int) -> str:
+       - If within limit, return as-is
+       - Otherwise, truncate from middle (keep start and end)
+       - Add "[... truncated ...]" marker
+    
+    2. Output format:
+       ```
+       ===== CONTEXT START =====
+       
+       --- PRD: requirements.md#Authentication ---
+       [prd content]
+       
+       --- Architecture: api-design.md ---
+       [architecture content]
+       
+       --- src/models/base.py ---
+       [code content]
+       
+       --- src/schemas.py ---
+       [code content]
+       
+       ===== CONTEXT END =====
+       ```
+
+  acceptance_criteria:
+    - "Reads files from correct base paths"
+    - "Missing files logged but don't crash"
+    - "Markdown section extraction works"
+    - "Output is formatted clearly with markers"
+    - "Truncation keeps start and end, removes middle"
+    - "Token limit respected"
+
+  constraints:
+    - "Minimal context - only what's referenced"
+    - "Do NOT include entire codebase"
+    - "Do NOT follow imports automatically"
+    - "Simple token estimation is fine"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code:
+      - "src/schemas.py"
+      - "src/config.py"
+
+  dependencies:
+    - "BOOT-006"
+
+  metadata:
+    priority: "high"
+    phase: "bootstrap"
+    estimated_minutes: 20

@@ -1,0 +1,85 @@
+task:
+  id: "BOOT-015"
+  title: "Implement unit tests for core components"
+  specification: |
+    Create comprehensive unit tests for the core engine components.
+    
+    Requirements:
+    
+    1. tests/test_schemas.py:
+       - Test Task creation and validation
+       - Test ExecutionResult parsing
+       - Test parse_execution_output with valid JSON
+       - Test parse_execution_output with malformed JSON
+       - Test parse_execution_output with markdown-wrapped JSON
+    
+    2. tests/test_context.py:
+       - Test ContextAssembler with existing files
+       - Test ContextAssembler with missing files (should not crash)
+       - Test markdown section extraction
+       - Test context truncation
+       - Test token limit enforcement
+    
+    3. tests/test_prompts.py:
+       - Test PromptBuilder loads templates
+       - Test executor prompt has all required sections
+       - Test validator prompt has all required sections
+       - Test variable substitution works
+    
+    4. tests/test_validator.py:
+       - Test SyntaxValidator with valid Python
+       - Test SyntaxValidator with invalid Python
+       - Test SchemaValidator with valid ExecutionResult
+       - Test SchemaValidator with invalid ExecutionResult
+       - Test ScopeValidator with valid paths
+       - Test ScopeValidator with path traversal attempt
+       - Test HallucinationValidator with known imports
+       - Test HallucinationValidator with unknown imports
+       - Test ValidationPipeline runs all validators
+       - Test ValidationPipeline stops on blocking failure
+    
+    5. tests/test_config.py:
+       - Test load_config with valid YAML
+       - Test load_config with environment variable substitution
+       - Test load_config with profile override
+       - Test get_model_instance returns correct provider
+    
+    6. tests/conftest.py:
+       - Pytest fixtures for:
+         - sample_task: returns a valid Task object
+         - sample_execution_result: returns valid ExecutionResult
+         - sample_context: returns sample context string
+         - mock_model: returns a mock BaseModel
+         - temp_config: creates temporary config file
+    
+    Use pytest and pytest-mock for testing.
+    Mock all LLM API calls.
+
+  acceptance_criteria:
+    - "All test files created"
+    - "Tests cover happy path and error cases"
+    - "Tests use appropriate fixtures"
+    - "All tests pass with pytest"
+    - "No actual API calls made in tests"
+
+  constraints:
+    - "Use pytest, not unittest"
+    - "Mock all external API calls"
+    - "Tests should be fast (no actual LLM calls)"
+    - "Use fixtures for common test data"
+
+  context_refs:
+    code:
+      - "src/schemas.py"
+      - "src/context.py"
+      - "src/prompts.py"
+      - "src/validator.py"
+      - "src/config.py"
+
+  dependencies:
+    - "BOOT-012"
+
+  metadata:
+    priority: "high"
+    phase: "testing"
+    estimated_minutes: 40

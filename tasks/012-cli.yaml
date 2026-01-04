@@ -1,0 +1,95 @@
+task:
+  id: "BOOT-012"
+  title: "Implement CLI entry point"
+  specification: |
+    Create src/engine.py as the CLI entry point using Typer.
+    
+    Requirements:
+    
+    1. Typer app with commands:
+       
+       Command: run
+       - Options:
+         --config PATH (default: config/default.yaml)
+         --profile NAME (optional, to use a model profile)
+         --task PATH (optional, run single task file)
+         --tasks-dir PATH (default: ./tasks/)
+         --dry-run (flag, don't write files)
+         --verbose (flag, enable debug logging)
+       - Behavior:
+         - Load config (with profile if specified)
+         - Initialize models from config
+         - Initialize executor, validator, orchestrator
+         - If --task, run single task
+         - Else run all tasks from --tasks-dir
+         - Print summary at end
+       
+       Command: validate
+       - Options:
+         --config PATH
+         --task PATH (required)
+         --output PATH (required, JSON file with ExecutionResult)
+       - Behavior:
+         - Load task and output
+         - Run validation pipeline
+         - Print validation results
+       
+       Command: list-tasks
+       - Options:
+         --tasks-dir PATH
+       - Behavior:
+         - Load all tasks
+         - Print in dependency order
+         - Show status if available
+       
+       Command: init
+       - Options:
+         --output-dir PATH (default: .)
+       - Behavior:
+         - Create default config file
+         - Create prompts directory with templates
+         - Create tasks directory
+         - Print setup instructions
+    
+    2. Output formatting:
+       - Use rich for colored output (optional, can use plain print)
+       - Show progress for each task
+       - Show pass/fail with colors
+       - Print summary table at end
+    
+    3. Error handling:
+       - Config not found -> clear error message
+       - API key missing -> clear error message with instructions
+       - Task file invalid -> show validation errors
+
+  acceptance_criteria:
+    - "CLI runs with --help and shows all commands"
+    - "run command executes tasks"
+    - "validate command validates output"
+    - "list-tasks shows tasks in order"
+    - "init creates starter files"
+    - "--dry-run prevents file writes"
+    - "Errors are clear and actionable"
+
+  constraints:
+    - "Use Typer for CLI"
+    - "Configure logging based on --verbose"
+    - "Exit with code 0 on success, 1 on failure"
+    - "Do NOT use click directly, use Typer"
+
+  context_refs:
+    prd: []
+    architecture: []
+    code:
+      - "src/config.py"
+      - "src/orchestrator.py"
+      - "src/executor.py"
+      - "src/validator.py"
+
+  dependencies:
+    - "BOOT-011"
+
+  metadata:
+    priority: "critical"
+    phase: "bootstrap"
+    estimated_minutes: 25
